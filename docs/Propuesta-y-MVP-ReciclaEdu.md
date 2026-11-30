@@ -1,8 +1,5 @@
 # ReciclaEdu
 
-**Estudiante:** Pablo Azurduy Rivera  
-**Ámbito:** Cochabamba, Bolivia
-
 ## Propuesta de valor del proyecto
 
 **Reto.** ¿Cómo podríamos ayudar a los estudiantes jóvenes de Cochabamba a identificar, clasificar y aprovechar sus residuos de manera sencilla, motivándolos a reciclar mediante el descubrimiento de su valor económico?
@@ -94,4 +91,4 @@ Formulación propia de ReciclaEdu, inspirada en el método de Marta Falcón para
 
 ## Elevator pitch
 
-¿Cuántas botellas o latas botamos porque tenemos prisa o porque simplemente no sabemos dónde van? Soy Pablo Azurduy Rivera y con ReciclaEdu queremos que los estudiantes de Cochabamba puedan resolver esa duda desde su celular. Tomas una foto y la aplicación te orienta sobre cómo separar el residuo, cómo reutilizarlo si es posible y cuánto podría valer cuando es aprovechable. Así puedes aprender mientras reciclas y decidir qué materiales vale la pena guardar. Buscamos estudiantes, universidades y recolectores que nos ayuden a probar la aplicación y mejorar sus referencias locales. ¿Nos ayudas a probar ReciclaEdu con tu primer residuo?
+¿Cuántas botellas o latas botamos porque tenemos prisa o porque simplemente no sabemos dónde van? Con ReciclaEdu queremos que los estudiantes de Cochabamba puedan resolver esa duda desde su celular. Tomas una foto y la aplicación te orienta sobre cómo separar el residuo, cómo reutilizarlo si es posible y cuánto podría valer cuando es aprovechable. Así puedes aprender mientras reciclas y decidir qué materiales vale la pena guardar. Buscamos estudiantes, universidades y recolectores que nos ayuden a probar la aplicación y mejorar sus referencias locales. ¿Nos ayudas a probar ReciclaEdu con tu primer residuo?
