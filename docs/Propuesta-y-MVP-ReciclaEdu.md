@@ -36,7 +36,7 @@ ReciclaEdu ayuda a decidir qué hacer con un residuo cotidiano a partir de una f
 
 Se dejan para una siguiente etapa la consulta de cotizaciones vigentes por material y zona, el mapa de puntos de entrega, la compraventa, las recompensas y la clasificación continua en vivo. Los dos primeros surgen de las entrevistas. Requieren datos actualizados y acuerdos con actores locales.
 
-**Cómo validar el MVP.** Pedir a estudiantes que escaneen un residuo propio desde el celular y expliquen cómo lo separarían y qué significa el valor mostrado. Observar si completan el escaneo sin ayuda, entienden la recomendación, distinguen una estimación de una oferta de compra y vuelven a usar la herramienta con otro residuo. Las cuatro entrevistas iniciales aportan señales cualitativas. La prueba de uso debe comprobar si esas intenciones se convierten en acciones.
+**Cómo validar el MVP.** Pedir a estudiantes que escaneen un residuo propio desde el celular y expliquen cómo lo separarían y qué significa el valor mostrado. Observar si completan el escaneo sin ayuda, entienden la recomendación, distinguen una estimación de una oferta de compra y vuelven a usar la herramienta con otro residuo. Las ocho entrevistas aportan señales cualitativas sobre el interés en la propuesta. La prueba de uso debe comprobar si esas intenciones se convierten en acciones.
 
 ## Mapa de empatía
 
@@ -65,7 +65,20 @@ Se dejan para una siguiente etapa la consulta de cotizaciones vigentes por mater
 - **Diego, 23 años.** Tiene poco tiempo y dudas sobre cómo preparar ciertos envases. Le interesan un precio aproximado, información confiable y llevar un registro de lo que acumula.
 - **Valeria, 19 años.** En casa cuesta mantener hábitos de separación cuando faltan contenedores e información. Le interesan aprender, encontrar puntos de entrega y recibir algún incentivo.
 
-Los perfiles son arquetipos del proyecto. Las entrevistas respaldan el enfoque en reducir la confusión al separar y explorar el valor económico como incentivo. El interés por puntos de entrega aporta una prioridad para la siguiente etapa.
+Los perfiles son arquetipos del proyecto. Las cuatro entrevistas iniciales respaldan el enfoque en reducir la confusión al separar y explorar el valor económico como incentivo. El interés por puntos de entrega aporta una prioridad para la siguiente etapa.
+
+### Entrevistas de validación
+
+Estas entrevistas exploraron el problema, presentaron una solución y preguntaron si las personas la usarían. Durante las conversaciones se plantearon funciones como cotizaciones actualizadas y orientación sobre residuos peligrosos. En el MVP, los importes son referenciales y la clasificación visual brinda una orientación. Las respuestas expresan intención de uso. La prueba del prototipo permitirá observar el uso real.
+
+| Entrevistado y perfil | Fase 1 — Exploración del problema | Fase 2 — Presentación de la solución | Fase 3 — Validación de uso |
+| --- | --- | --- | --- |
+| **Samiel Marconi**, universitario y usuario frecuente de tecnología y redes sociales | Bota casi todo junto. A veces separa latas, pero abandona porque el proceso le parece confuso y lento, y desconoce dónde llevarlas o cuánto pagan. | Le gustó que la cámara identificara el material y le ahorrara buscar en internet qué plásticos se pueden reciclar. | La descargaría si el escaneo es rápido y muestra cuánto podría ganar. Obtener ingresos extra sin dedicar mucho tiempo sería su motivación. |
+| **Adalid Auza**, administrador y responsable de las compras y la limpieza de su hogar | Acumula plástico, botellas y cartón. A veces entrega los materiales al camión de basura para despejar el patio. | Le interesó conocer el valor por kilo y recibir orientación para separar los materiales. Le preocupa aceptar un precio bajo por desconocimiento. | Cree que usaría la herramienta para vender con una referencia y obtener ingresos extra para su hogar. |
+| **Andree Cabrera**, estudiante de Ingeniería Civil | Intenta reducir su uso de bolsas. Se confunde con los códigos de los plásticos y encuentra demasiada información cuando busca cómo reciclarlos. | Le pareció práctico escanear el residuo y recibir una indicación clara sin buscar tutoriales. | La usaría para saber qué hacer con el residuo. Conocer su valor y dónde venderlo le daría un motivo adicional para reciclar. |
+| **Santiago Vazquez**, trabajador y estudiante de Ingeniería Informática | Separa pilas y envases de lavandina porque le preocupa mezclarlos con la basura común. Le frustra que la recolección pueda volver a mezclar los residuos. | Valoró recibir orientación sobre cómo desechar residuos potencialmente peligrosos para cuidar a su familia y al medio ambiente. | La probaría si una foto le resuelve la duda rápidamente. Conocer el posible valor de otros materiales sería un beneficio adicional. |
+
+En conjunto, estas entrevistas refuerzan tres prioridades para la prueba del MVP. El escaneo debe ser rápido, el resultado debe explicar qué hacer con el residuo y la estimación económica debe mostrar cómo se calculó. Dónde entregar o vender los materiales y cómo consultar precios vigentes siguen siendo preguntas para una siguiente etapa.
 
 ## Modelo de negocio
 
