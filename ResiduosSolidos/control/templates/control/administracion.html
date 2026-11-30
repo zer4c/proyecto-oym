@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block title %}Cámara · ReciclaEdu{% endblock %}
+{% block content %}
+<header class="page-head">
+    <div><h1>Escanear con la cámara</h1><p>Coloca el residuo en el centro, con buena luz y un fondo sencillo.</p></div>
+    <a class="btn btn-outline-success" href="{% url 'dashboard_clasificador' %}">Subir archivo</a>
+</header>
+<div class="result-layout">
+    <section class="panel camera-panel">
+        <video id="webcam" class="camera-feed" autoplay muted playsinline aria-label="Vista previa de la cámara"></video>
+        <canvas id="captura" hidden></canvas>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="button" class="btn btn-outline-success" id="encender">Activar cámara</button>
+            <button type="button" class="btn btn-success" id="escanear" disabled>Capturar y analizar</button>
+        </div>
+        <p class="section-copy mt-3" id="camera-status" role="status">La cámara está apagada.</p>
+    </section>
+    <section class="panel">
+        <h2>Escaneo sin manos</h2>
+        <p>Activa el micrófono y di «clasificar» para tomar la foto o «ver historial» para consultar tus escaneos.</p>
+        <button type="button" class="btn btn-outline-success" id="microfono">Usar voz</button>
+        <p class="section-copy my-3" id="voice-status" role="status"></p>
+        <div class="form-check border-top pt-3">
+            <input class="form-check-input" type="checkbox" id="tarjeta-verde">
+            <label class="form-check-label fw-bold" for="tarjeta-verde">Detectar tarjeta verde</label>
+            <p class="section-copy">Si activas esta opción, mostrar la tarjeta inicia el escaneo.</p>
+        </div>
+    </section>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    const video = document.getElementById('webcam');
+    const canvas = document.getElementById('captura');
+    const power = document.getElementById('encender');
+    const scan = document.getElementById('escanear');
+    const cameraStatus = document.getElementById('camera-status');
+    const microphone = document.getElementById('microfono');
+    const voiceStatus = document.getElementById('voice-status');
+    const greenCard = document.getElementById('tarjeta-verde');
+    let stream;
+    let analyzing = false;
+    let checkingCard = false;
+
+    async function post(url, payload) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+            body: JSON.stringify(payload),
+        });
+        if (!response.ok) throw new Error('La solicitud falló.');
+        return response.json();
+    }
+
+    function stopCamera() {
+        for (const track of stream?.getTracks() ?? []) track.stop();
+        stream = undefined;
+        video.srcObject = null;
+        power.textContent = 'Activar cámara';
+        scan.disabled = true;
+        cameraStatus.textContent = 'La cámara está apagada.';
+    }
+
+    power.addEventListener('click', async () => {
+        if (stream) { stopCamera(); return; }
+        power.disabled = true;
+        cameraStatus.textContent = 'Esperando permiso para usar la cámara…';
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}});
+            video.srcObject = stream;
+            await video.play();
+            scan.disabled = false;
+            power.textContent = 'Apagar cámara';
+            cameraStatus.textContent = 'Cámara lista.';
+        } catch {
+            stopCamera();
+            cameraStatus.textContent = 'No pudimos abrir la cámara. Revisa el permiso o sube una foto.';
+        } finally {
+            power.disabled = false;
+        }
+    });
+    if (!navigator.mediaDevices?.getUserMedia) {
+        power.disabled = true;
+        cameraStatus.textContent = 'La cámara necesita una conexión segura. También puedes subir una foto.';
+    }
+    window.addEventListener('pagehide', stopCamera);
+
+    function capture() {
+        if (!stream || video.readyState < 2) return null;
+        canvas.width = Math.min(640, video.videoWidth);
+        canvas.height = Math.round(video.videoHeight * canvas.width / video.videoWidth);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.86);
+    }
+
+    async function classify() {
+        if (analyzing) return;
+        const imagen = capture();
+        if (!imagen) {
+            cameraStatus.textContent = 'Activa la cámara antes de escanear.';
+            return;
+        }
+        analyzing = true;
+        power.disabled = true;
+        scan.disabled = true;
+        cameraStatus.textContent = 'Analizando el residuo…';
+        try {
+            const result = await post("{% url 'api_gatillar_clasificacion_automatica' %}", {imagen});
+            window.location.assign(result.resultado_url);
+        } catch {
+            analyzing = false;
+            power.disabled = false;
+            scan.disabled = false;
+            cameraStatus.textContent = 'No pudimos analizar la captura. Intenta nuevamente.';
+        }
+    }
+
+    scan.addEventListener('click', classify);
+
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (Speech) {
+        const recognition = new Speech();
+        recognition.lang = 'es-BO';
+        microphone.addEventListener('click', () => {
+            try {
+                recognition.start();
+                microphone.disabled = true;
+                voiceStatus.textContent = 'Escuchando…';
+            } catch {
+                voiceStatus.textContent = 'No pudimos abrir el micrófono.';
+            }
+        });
+        recognition.onresult = async ({results}) => {
+            try {
+                const {intencion} = await post("{% url 'api_procesar_voz_sdk' %}", {texto: results[0][0].transcript});
+                if (intencion === 'VER_HISTORIAL') {
+                    window.location.assign("{% url 'historial_clasificaciones' %}");
+                } else if (intencion === 'INICIAR_CLASIFICACION') {
+                    voiceStatus.textContent = 'Comando reconocido.';
+                    classify();
+                } else {
+                    voiceStatus.textContent = 'Prueba con «clasificar» o «ver historial».';
+                }
+            } catch {
+                voiceStatus.textContent = 'No pudimos procesar el comando.';
+            }
+        };
+        recognition.onerror = () => { voiceStatus.textContent = 'No pudimos oírte. Revisa el permiso del micrófono.'; };
+        recognition.onend = () => { microphone.disabled = false; };
+    } else {
+        microphone.disabled = true;
+        voiceStatus.textContent = 'Tu navegador no ofrece reconocimiento de voz.';
+    }
+
+    setInterval(async () => {
+        if (!greenCard.checked || analyzing || checkingCard) return;
+        const imagen = capture();
+        if (!imagen) return;
+        checkingCard = true;
+        try {
+            const data = await post("{% url 'api_procesar_frame_opencv' %}", {imagen});
+            if (greenCard.checked && data.simbolo?.includes('Tarjeta Verde')) classify();
+        } catch {
+            greenCard.checked = false;
+            cameraStatus.textContent = 'La detección de la tarjeta no está disponible. Puedes capturar manualmente.';
+        } finally {
+            checkingCard = false;
+        }
+    }, 2000);
+</script>
+{% endblock %}

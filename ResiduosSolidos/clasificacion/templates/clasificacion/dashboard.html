@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Escanear · ReciclaEdu{% endblock %}
+{% block content %}
+<header class="page-head">
+    <div><h1>Escanear un residuo</h1><p>Sube una foto o un video para identificar los materiales y saber cómo separarlos.</p></div>
+    <a class="btn btn-outline-success" href="{% url 'control_administracion' %}"><i class="fa-solid fa-camera me-1" aria-hidden="true"></i> Usar cámara</a>
+</header>
+<div class="upload-layout">
+    <form class="panel upload-panel" action="{% url 'procesar_clasificacion' %}" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div>
+            <span class="color-tile"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
+            <h2><label for="imagen-residuo">Subir una foto</label></h2>
+            <p class="section-copy" id="formatos-foto">JPG, PNG o WebP. Procura usar buena luz y un fondo sencillo.</p>
+            <input type="file" name="imagen_residuo" id="imagen-residuo" accept="image/jpeg,image/png,image/webp" class="form-control" aria-describedby="formatos-foto" required>
+        </div>
+        <button type="submit" class="btn btn-success">Analizar foto</button>
+    </form>
+    <form class="panel upload-panel" action="{% url 'procesar_clasificacion' %}" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div>
+            <span class="color-tile warm"><i class="fa-solid fa-video" aria-hidden="true"></i></span>
+            <h2><label for="video-residuo">Subir un video</label></h2>
+            <p class="section-copy" id="formatos-video">MP4, AVI, MOV, MKV o MPEG. Se analiza un fotograma cada tres segundos.</p>
+            <input type="file" name="video_residuo" id="video-residuo" accept=".mp4,.avi,.mov,.mkv,.mpeg" class="form-control" aria-describedby="formatos-video" required>
+        </div>
+        <button type="submit" class="btn btn-success">Analizar video</button>
+    </form>
+</div>
+<p class="notice mt-3" id="scan-status" role="status" hidden></p>
+{% endblock %}
+{% block extra_js %}
+<script>
+    const uploadForms = document.querySelectorAll('.upload-panel');
+    const statusLine = document.getElementById('scan-status');
+    for (const form of uploadForms) {
+        form.addEventListener('submit', () => {
+            for (const upload of uploadForms) upload.querySelector('button').disabled = true;
+            form.setAttribute('aria-busy', 'true');
+            statusLine.hidden = false;
+            statusLine.textContent = 'Analizando tu archivo. Los videos pueden tardar unos minutos.';
+        });
+    }
+    window.addEventListener('pageshow', () => {
+        for (const form of uploadForms) {
+            form.querySelector('button').disabled = false;
+            form.removeAttribute('aria-busy');
+        }
+        statusLine.hidden = true;
+    });
+</script>
+{% endblock %}

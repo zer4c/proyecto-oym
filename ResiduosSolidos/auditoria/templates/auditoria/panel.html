@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Auditorías · ReciclaEdu{% endblock %}
+{% block content %}
+<header class="page-head">
+    <div><h1>Auditorías ambientales</h1><p>Guarda los totales actuales como base para un informe ambiental.</p></div>
+    {% if total_items %}
+    <form method="post">{% csrf_token %}<button class="btn btn-success" type="submit">Consolidar auditoría</button></form>
+    {% endif %}
+</header>
+<dl class="metrics">
+    <div><dt>Registros de residuos</dt><dd>{{ total_items }}</dd></div>
+    <div><dt>Ingresos estimados</dt><dd>{{ ingresos|floatformat:2 }} Bs.</dd></div>
+    <div><dt>Costos estimados</dt><dd>{{ egresos|floatformat:2 }} Bs.</dd></div>
+    <div><dt>Impacto de CO₂</dt><dd>{{ co2|floatformat:2 }} kg</dd></div>
+</dl>
+<section class="panel">
+    <div class="panel-header"><h2 class="mb-0">Auditorías guardadas</h2><a href="{% url 'reportes' %}">Ir a reportes</a></div>
+    {% if historico %}
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th scope="col">Auditoría</th><th scope="col">Fecha</th><th scope="col">Registros</th><th scope="col">Balance neto</th><th scope="col">CO₂</th></tr></thead>
+            <tbody>
+            {% for auditoria in historico %}
+                <tr><th scope="row">{{ auditoria.pk }}</th><td>{{ auditoria.fecha_auditoria|date:"d/m/Y H:i" }}</td><td>{{ auditoria.total_residuos_procesados }}</td><td>{{ auditoria.balance_neto_bs|floatformat:2 }} Bs.</td><td>{{ auditoria.co2_mitigado_total_kg|floatformat:2 }} kg</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}<p class="empty-state">{% if total_items %}Consolida los totales para crear tu primera auditoría.{% else %}Registra un residuo para poder crear una auditoría.{% endif %}</p>{% endif %}
+</section>
+{% endblock %}

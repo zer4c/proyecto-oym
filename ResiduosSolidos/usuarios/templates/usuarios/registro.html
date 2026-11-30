@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Crear cuenta · ReciclaEdu{% endblock %}
+{% block content %}
+<div class="auth-layout">
+    <section class="auth-intro">
+        <span class="color-tile warm"><i class="fa-solid fa-leaf" aria-hidden="true"></i></span>
+        <h1>Empieza a <strong>reciclar</strong></h1>
+        <p>Crea tu cuenta para guardar cada escaneo y volver a consultar qué hacer con tus residuos.</p>
+    </section>
+    <section class="panel auth-form">
+        <h2>Crear cuenta</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div class="mb-3">
+                    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+                    {% if field.errors %}<div class="text-danger small" id="{{ field.auto_id }}_error">{{ field.errors }}</div>{% endif %}
+                </div>
+            {% endfor %}
+            <button class="btn btn-success w-100" type="submit">Crear mi cuenta</button>
+        </form>
+        <p class="form-footer">¿Ya tienes cuenta? <a href="{% url 'login' %}">Inicia sesión</a></p>
+    </section>
+</div>
+{% endblock %}

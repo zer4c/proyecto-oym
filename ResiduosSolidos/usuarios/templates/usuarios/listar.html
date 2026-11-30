@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Usuarios · ReciclaEdu{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Usuarios</h1><p>Consulta las cuentas de ReciclaEdu y sus permisos.</p></div></header>
+<section class="panel">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th scope="col">Usuario</th><th scope="col">Correo</th><th scope="col">Rol</th><th scope="col">Acción</th></tr></thead>
+            <tbody>
+            {% for cuenta in usuarios %}
+                <tr>
+                    <th scope="row">{{ cuenta.username }}</th>
+                    <td>{{ cuenta.email|default:"—" }}</td>
+                    <td><span class="tag{% if cuenta.es_administrador %} tag-warm{% endif %}">{% if cuenta.es_administrador %}Administrador{% else %}Usuario{% endif %}</span></td>
+                    <td>
+                        {% if not cuenta.es_administrador %}
+                        <form method="post" action="{% url 'eliminar_usuario' cuenta.pk %}" onsubmit="return confirm('¿Eliminar esta cuenta y sus registros asociados?')">
+                            {% csrf_token %}
+                            <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Eliminar a {{ cuenta.username }}">Eliminar</button>
+                        </form>
+                        {% else %}—{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

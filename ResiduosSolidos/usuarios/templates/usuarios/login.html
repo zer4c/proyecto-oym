@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Iniciar sesión · ReciclaEdu{% endblock %}
+{% block content %}
+<div class="auth-layout">
+    <section class="auth-intro">
+        <span class="color-tile warm"><i class="fa-solid fa-recycle" aria-hidden="true"></i></span>
+        <h1>Abre <strong>ReciclaEdu</strong></h1>
+        <p>Escanea tus residuos, descubre cómo separarlos y consulta tus resultados cuando quieras.</p>
+    </section>
+    <section class="panel auth-form">
+        <h2>Iniciar sesión</h2>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ siguiente }}">
+            <div class="mb-3">
+                <label for="username" class="form-label">Nombre de usuario</label>
+                <input class="form-control" id="username" name="username" autocomplete="username" required>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Contraseña</label>
+                <input class="form-control" type="password" id="password" name="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn-success w-100" type="submit">Entrar</button>
+        </form>
+        <p class="form-footer">¿Primera vez? <a href="{% url 'registro_usuario' %}">Crea una cuenta</a></p>
+    </section>
+</div>
+{% endblock %}

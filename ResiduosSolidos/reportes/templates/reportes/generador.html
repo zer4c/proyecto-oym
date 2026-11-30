@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Reportes · ReciclaEdu{% endblock %}
+{% block content %}
+<header class="page-head">
+    <div><h1>Reportes ambientales</h1><p>Genera un PDF con los resultados de la última auditoría de ReciclaEdu.</p></div>
+    {% if ultima_auditoria %}
+    <form method="post" id="report-form">{% csrf_token %}<button type="submit" class="btn btn-success"><i class="fa-solid fa-file-pdf me-1" aria-hidden="true"></i> Generar informe PDF</button></form>
+    {% else %}
+    <a class="btn btn-outline-success" href="{% url 'auditoria' %}">Ir a auditorías</a>
+    {% endif %}
+</header>
+<p class="notice" id="report-status" role="status" hidden>Generando el informe PDF…</p>
+{% if ultima_auditoria %}
+<section class="panel report-summary">
+    <h2>Auditoría {{ ultima_auditoria.pk }}</h2>
+    <p>{{ ultima_auditoria.fecha_auditoria|date:"d/m/Y H:i" }} · {{ ultima_auditoria.total_residuos_procesados }} registros · {{ ultima_auditoria.balance_neto_bs|floatformat:2 }} Bs. de balance estimado</p>
+</section>
+{% endif %}
+<section class="panel">
+    <h2>Informes guardados</h2>
+    {% if lista_pdfs %}
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th scope="col">Informe</th><th scope="col">Fecha</th><th scope="col">Conclusión</th><th scope="col">Archivo</th></tr></thead>
+            <tbody>
+            {% for reporte, disponible in lista_pdfs %}
+                <tr>
+                    <th scope="row">{{ reporte.pk }}</th>
+                    <td>{{ reporte.fecha_pdf|date:"d/m/Y H:i" }}</td>
+                    <td class="report-text">{{ reporte.conclusion_ia|truncatewords:22 }}</td>
+                    <td>{% if disponible %}<a class="btn btn-sm btn-outline-success text-nowrap" href="{% url 'descargar_reporte' reporte.pk %}" aria-label="Descargar informe {{ reporte.pk }} en PDF">Descargar PDF</a>{% else %}<span class="tag tag-warm">Archivo no disponible</span>{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-state">{% if ultima_auditoria %}Genera un informe para verlo en esta lista.{% else %}Primero consolida una auditoría para habilitar los informes.{% endif %}</p>
+    {% endif %}
+</section>
+{% endblock %}
+{% block extra_js %}
+{% if ultima_auditoria %}
+<script>
+    const reportForm = document.getElementById('report-form');
+    const reportButton = reportForm.querySelector('button');
+    const reportStatus = document.getElementById('report-status');
+    reportForm.addEventListener('submit', () => {
+        reportButton.disabled = true;
+        reportStatus.hidden = false;
+    });
+    window.addEventListener('pageshow', () => {
+        reportButton.disabled = false;
+        reportStatus.hidden = true;
+    });
+</script>
+{% endif %}
+{% endblock %}

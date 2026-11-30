@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Inicio · ReciclaEdu{% endblock %}
+{% block content %}
+<header class="page-head">
+    <div>
+        <h1>Hola, {{ user.first_name|default:user.username }}</h1>
+        <p>Identifica un residuo y encuentra una forma de aprovecharlo o desecharlo.</p>
+    </div>
+</header>
+<div class="workspace">
+    <section class="workspace-lead">
+        <span class="color-tile"><i class="fa-solid fa-camera" aria-hidden="true"></i></span>
+        <h2>¿Qué vamos a identificar hoy?</h2>
+        <p>Usa una foto con buena luz y un fondo sencillo para que los objetos se vean bien.</p>
+        <a class="btn btn-success" href="{% url 'dashboard_clasificador' %}">Escanear residuo <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i></a>
+    </section>
+    <section class="panel quick-links">
+        <h2>Tu espacio</h2>
+        <a href="{% url 'control_administracion' %}"><span><strong>Abrir cámara</strong><small>Captura una foto sin salir de la app</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        <a href="{% url 'historial_clasificaciones' %}"><span><strong>Ver historial</strong><small>Consulta las clasificaciones guardadas</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        {% if user.es_administrador %}
+        <a href="{% url 'reportes' %}"><span><strong>Consultar reportes</strong><small>Genera y descarga informes ambientales</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

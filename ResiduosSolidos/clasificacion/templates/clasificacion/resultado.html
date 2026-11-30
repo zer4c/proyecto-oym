@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Resultado · ReciclaEdu{% endblock %}
+{% block content %}
+<header class="page-head">
+    <div><h1>Resultado del escaneo</h1><p>{{ residuo.fecha_registro|date:"d/m/Y H:i" }}</p></div>
+    <a class="btn btn-outline-success" href="{% url 'historial_clasificaciones' %}">Ver historial</a>
+</header>
+<div class="result-layout">
+    <section class="panel">
+        <h2>{% if residuo.imagen_anotada %}Objetos detectados{% else %}Imagen del escaneo{% endif %}</h2>
+        {% if residuo.imagen %}
+        <div class="result-photo">
+            {% if residuo.imagen_anotada %}
+            <img src="{% url 'archivo_residuo' residuo.pk 'anotada' %}" alt="Imagen con recuadros de los objetos detectados">
+            {% else %}
+            <img src="{% url 'archivo_residuo' residuo.pk 'original' %}" alt="Imagen del residuo">
+            {% endif %}
+        </div>
+        {% if residuo.imagen_anotada %}<a class="d-inline-block mt-3" href="{% url 'archivo_residuo' residuo.pk 'original' %}">Ver imagen original</a>{% endif %}
+        {% endif %}
+    </section>
+    <section class="panel">
+        {% if residuo.porcentaje_certeza > 0 %}
+        <span class="tag mb-2">{{ residuo.get_categoria_display }}</span>
+        <h2>{{ residuo.objeto_detectado }}</h2>
+        <p class="section-copy">Confianza estimada: {{ residuo.porcentaje_certeza|floatformat:0 }} %</p>
+        {% else %}
+        <span class="tag tag-warm mb-2">Sin identificar</span>
+        <h2>No pudimos identificar este residuo</h2>
+        {% endif %}
+        {% if residuo.resumen_objetos and residuo.total_objetos_detectados > 1 %}<p class="mt-3 mb-0">{{ residuo.resumen_objetos }}</p>{% endif %}
+        {% if residuo.porcentaje_certeza > 0 and residuo.razon_tecnica %}
+        <h3 class="h6 mt-4">Por qué se clasificó así</h3>
+        <p>{{ residuo.razon_tecnica }}</p>
+        {% endif %}
+        <h3 class="h6 mt-4">Qué puedes hacer</h3>
+        <p>{{ residuo.tratamiento_recomendado|default:"Verifica el material antes de desecharlo." }}</p>
+        {% if residuo.total_objetos_detectados > 1 %}
+        <h3 class="h6 mt-4">Detalle por objeto</h3>
+        <ul class="object-list">
+            {% for objeto in residuo.lista_objetos %}
+            <li><strong>{{ objeto.objeto }}</strong>{% if objeto.tratamiento %}<div>{{ objeto.tratamiento }}</div>{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if valor_referencial != None %}
+        <div class="notice mt-3">
+            <h3 class="h6 mb-1">Valor referencial de reciclaje</h3>
+            <p class="mb-1"><strong>{{ valor_referencial|floatformat:2 }} Bs.</strong></p>
+            <p class="small mb-0">Peso estimado de {{ residuo.peso_estimado_kg|floatformat:2 }} kg a {{ tarifa_referencial|floatformat:2 }} Bs./kg. Confirma el precio con un recolector local.</p>
+        </div>
+        {% endif %}
+        <a class="btn btn-success" href="{% url 'dashboard_clasificador' %}">Escanear otro residuo</a>
+    </section>
+</div>
+{% endblock %}
