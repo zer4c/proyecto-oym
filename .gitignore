@@ -19,3 +19,8 @@ __pycache__/
 /ResiduosSolidos/MI_LIBRERIA/outputs/
 /ResiduosSolidos/MI_LIBRERIA/pruebaimagen.jpg
 *.env
+/.mi-libreria-git/
+/ResiduosSolidos/MI_LIBRERIA/.gitignore
+/ResiduosSolidos/MI_LIBRERIA/README.md
+/ResiduosSolidos/MI_LIBRERIA/main.py
+/ResiduosSolidos/MI_LIBRERIA/setup.py
