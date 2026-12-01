@@ -12,7 +12,7 @@ class ImageProcessor:
     def __init__(self, ai_engine):
         self.ai = ai_engine
 
-    def ask_image(self, image_path: str, question: str) -> dict:
+    def ask_image(self, image_path: str, question: str, *, response_format=None) -> dict:
         """
         Envía una imagen con una pregunta al motor de IA.
         """
@@ -27,14 +27,17 @@ class ImageProcessor:
             return ResponseModel.error(q_check["message"])
 
         try:   #protege el sistema de errores
-            img = Image.open(image_path)   #abre la imagen con PIL
 
             prompt = (   #educamos a la IA
                 f"Responde de forma clara y directa.\n\n"
                 f"Pregunta: {question}"
             )
 
-            respuesta = self.ai.generate_multimodal_response([prompt, img])   #le mandamos texto + imagen a la IA
+            with Image.open(image_path) as img:
+                if response_format is None:
+                    respuesta = self.ai.generate_multimodal_response([prompt, img])
+                else:
+                    respuesta = self.ai.generate_multimodal_response([prompt, img], response_format=response_format)
             respuesta_limpia = clean_response(respuesta)
 
             if respuesta_limpia.startswith("Error en visión:"):   #detecta error del modelo

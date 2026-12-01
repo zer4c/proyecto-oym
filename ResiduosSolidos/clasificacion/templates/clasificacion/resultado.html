@@ -27,6 +27,7 @@
         {% else %}
         <span class="tag tag-warm mb-2">Sin identificar</span>
         <h2>No pudimos identificar este residuo</h2>
+        {% if residuo.razon_tecnica %}<p class="section-copy">{{ residuo.razon_tecnica }}</p>{% endif %}
         {% endif %}
         {% if residuo.resumen_objetos and residuo.total_objetos_detectados > 1 %}<p class="mt-3 mb-0">{{ residuo.resumen_objetos }}</p>{% endif %}
         {% if residuo.porcentaje_certeza > 0 and residuo.razon_tecnica %}

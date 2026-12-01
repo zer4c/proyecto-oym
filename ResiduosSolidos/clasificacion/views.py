@@ -1,6 +1,7 @@
 
 import os
 import json
+import logging
 import threading
 import xml.etree.ElementTree as ET
 from datetime import datetime
@@ -28,6 +29,7 @@ from .utils_ia import ConectorIAGlobal, ContextoAnalizador, ParseoEstrictoRegEx
 from .procesador_opencv import ProcesadorOpenCV, contar_y_resumir
 
 # Singleton de la librería IA (igual que el original)
+logger = logging.getLogger(__name__)
 ia_core    = ConectorIAGlobal()
 # Instancia global del procesador (una sola vez en memoria)
 procesador = ProcesadorOpenCV(str(settings.MEDIA_ROOT / 'recortes_temp'))
@@ -144,11 +146,10 @@ def procesar_clasificacion(request):
                     nombre_anotada, ContentFile(f.read()), save=False)
             Path(ruta_anotada).unlink(missing_ok=True)
 
-        # 7. El objeto principal = el más grande (índice 0 por orden de prioridad)
-        cls_principal = clasificaciones[0] if clasificaciones else {
-            "objeto": "No identificado", "categoria": "NO_RECICLABLE",
-            "certeza": 50.0, "razon": "", "tratamiento": ""
-        }
+        if clasificaciones:
+            cls_principal = next((dato for dato in clasificaciones if dato['certeza'] > 0), clasificaciones[0])
+        else:
+            cls_principal = _clasificar_imagen(registro.imagen.path)
 
         # 8. Guardar todo en la BD
         registro.objeto_detectado        = cls_principal.get('objeto', 'Objeto no identificado')
@@ -243,27 +244,62 @@ def procesar_clasificacion(request):
 # ══════════════════════════════════════════════════════════════════════
 # FUNCIÓN: clasificar UN objeto con la IA
 # ══════════════════════════════════════════════════════════════════════
-def _clasificar_un_objeto(obj) -> dict:
-    """Llama a la IA con el recorte de un objeto y retorna sus datos."""
-    prompt = (
-        "Analiza este residuo sólido visible en la imagen.\n"
-        "Devuelve EXCLUSIVAMENTE un JSON válido:\n"
-        "{\n"
-        "  \"objeto\": \"nombre del residuo\",\n"
-        "  \"categoria\": \"RECICLABLE o NO_RECICLABLE o APROVECHABLE o INFECCIOSO o ESPECIAL\",\n"
-        "  \"certeza\": número entre 0 y 100,\n"
-        "  \"razon\": \"sustentación breve, máximo 2 líneas\",\n"
-        "  \"tratamiento\": \"cómo separarlo y una idea de reutilización si es segura y apropiada, máximo 2 líneas\"\n"
-        "}"
-    )
-    try:
-        res    = ia_core.ia.image.ask_image(obj.ruta_recorte, prompt)
-        texto  = res.get("data", "{}") if res.get("status") == "success" else "{}"
-    except Exception:
-        texto  = "{}"
+FORMATO_CLASIFICACION = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "clasificacion_residuo",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "objeto": {"type": "string"},
+                "categoria": {
+                    "type": "string",
+                    "enum": [codigo for codigo, _ in RegistroResiduo.CATEGORIAS_OFICIALES],
+                },
+                "certeza": {"type": "number", "minimum": 0, "maximum": 100},
+                "razon": {"type": "string"},
+                "tratamiento": {"type": "string"},
+            },
+            "required": ["objeto", "categoria", "certeza", "razon", "tratamiento"],
+        },
+    },
+}
 
+PROMPT_CLASIFICACION = (
+    "Identifica el residuo principal usando solo las pistas visibles. "
+    "Describe el material, la razón de la clasificación y cómo separarlo. "
+    "Sugiere una reutilización solo cuando sea apropiada y segura. "
+    "Si no puedes identificarlo, usa el nombre Material sin identificar y certeza 0. "
+    "Responde en español con los campos solicitados, sin inventar composición, precios ni puntos de entrega."
+)
+
+
+def _clasificar_imagen(ruta_imagen):
     analizador = ContextoAnalizador(ParseoEstrictoRegEx())
-    return analizador.ejecutar(texto)
+    try:
+        ia = ia_core.ia
+    except RuntimeError:
+        logger.warning("Clasificación visual sin GEMINI_API_KEY")
+        return {
+            **analizador.ejecutar(""),
+            "razon": "El servicio de reconocimiento aún no está configurado.",
+        }
+    resultado = ia.image.ask_image(ruta_imagen, PROMPT_CLASIFICACION, response_format=FORMATO_CLASIFICACION)
+    if resultado.get("status") != "success":
+        mensaje = resultado.get("message", "")
+        codigo = mensaje.removeprefix("Error en visión: ") if mensaje.startswith("Error en visión: ") else ""
+        logger.warning("Falló el reconocimiento visual (%s)", codigo if codigo.isidentifier() or codigo.isdigit() else "imagen")
+        razon = {
+            "429": "El servicio alcanzó su límite temporal. Vuelve a intentar más tarde.",
+            "401": "El servidor no pudo autenticar el servicio de reconocimiento.",
+            "403": "El servidor no pudo autenticar el servicio de reconocimiento.",
+        }.get(codigo, "El servicio de reconocimiento no pudo procesar la imagen.")
+        return {**analizador.ejecutar(""), "razon": razon}
+    return analizador.ejecutar(resultado.get("data"))
+
+
+def _clasificar_un_objeto(obj):
+    return _clasificar_imagen(obj.ruta_recorte)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -298,25 +334,7 @@ def _clasificar_en_paralelo(objetos: list) -> list:
 # ══════════════════════════════════════════════════════════════════════
 def analizar_y_guardar_registro(registro, ruta_imagen, origen_tag):
     """Llama a la IA y guarda el resultado. Usada en el procesamiento de video."""
-    prompt_json = (
-        "Analiza detalladamente este residuo sólido visible en la imagen.\n"
-        "Devuelve EXCLUSIVAMENTE una estructura JSON estructurada y válida:\n"
-        "{\n"
-        "  \"objeto\": \"nombre comercial/industrial del residuo\",\n"
-        "  \"categoria\": \"RECICLABLE o NO_RECICLABLE o APROVECHABLE o INFECCIOSO o ESPECIAL\",\n"
-        "  \"certeza\": un decimal entre 0 y 100,\n"
-        "  \"razon\": \"Sustentación breve, máximo 2 líneas\",\n"
-        "  \"tratamiento\": \"cómo separarlo y una idea de reutilización si es segura y apropiada, máximo 2 líneas\"\n"
-        "}"
-    )
-    try:
-        resultado  = ia_core.ia.image.ask_image(ruta_imagen, prompt_json)
-        texto_crudo = resultado.get("data", "{}") if resultado.get("status") == "success" else "{}"
-    except Exception:
-        texto_crudo = "{}"
-
-    analizador = ContextoAnalizador(ParseoEstrictoRegEx())
-    datos = analizador.ejecutar(texto_crudo)
+    datos = _clasificar_imagen(ruta_imagen)
 
     registro.objeto_detectado       = datos.get('objeto', 'Objeto No Identificado')
     registro.categoria               = datos.get('categoria', 'NO_RECICLABLE').upper().strip()

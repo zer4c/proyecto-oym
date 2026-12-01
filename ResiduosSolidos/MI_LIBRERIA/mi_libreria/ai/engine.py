@@ -76,7 +76,7 @@ class AIEngine:
             self._metricas["errores"] += 1
             return f"Error: {error}"
 
-    def generate_multimodal_response(self, content_list: list) -> str:
+    def generate_multimodal_response(self, content_list: list, *, response_format=None) -> str:
         """
         Envía texto + imagen a la IA (multimodal).
         Usado por ImageProcessor.
@@ -85,24 +85,23 @@ class AIEngine:
             prompt_text = content_list[0]
             pil_image   = content_list[1]
 
-            # Convertir a RGB para eliminar transparencias (RGBA, P, etc.)
-            if pil_image.mode != "RGB":
-                pil_image = pil_image.convert("RGB")
-
-            # Convertir imagen a base64 PNG
+            pil_image = pil_image.convert("RGB")
+            pil_image.thumbnail((1600, 1600))
             buffered = io.BytesIO()
-            pil_image.save(buffered, format="PNG")
-            img_str = base64.b64encode(buffered.getvalue()).decode("utf-8")  #convierte la imagen a una cadena base64 para enviarla a la API
+            pil_image.save(buffered, format="JPEG", quality=88)
+            img_str = base64.b64encode(buffered.getvalue()).decode("ascii")
+            options = {"response_format": response_format} if response_format else {}
 
             response = self.client.chat.completions.create( #realiza la llamada a la API para generar una respuesta multimodal basada en el texto y la imagen
-                model=self.MODEL_VISION,   # siempre gpt-4o-mini para visión
+                model=self.MODEL_VISION,
+                **options,
                 messages=[{
                     "role": "user",
                     "content": [
                         {"type": "text", "text": prompt_text},
                         {
                             "type": "image_url",
-                            "image_url": {"url": f"data:image/png;base64,{img_str}"}  #envía la imagen como una URL de datos en formato base64 para que la IA pueda procesarla
+                            "image_url": {"url": f"data:image/jpeg;base64,{img_str}"}  #envía la imagen como una URL de datos en formato base64 para que la IA pueda procesarla
                         }
                     ]
                 }]
@@ -117,7 +116,8 @@ class AIEngine:
 
         except Exception as error:
             self._metricas["errores"] += 1
-            return f"Error en visión: {error}"
+            status = getattr(error, "status_code", None)
+            return f"Error en visión: {status or type(error).__name__}"
 
     def generate_chat(self, historial: list[dict]) -> str:
         """

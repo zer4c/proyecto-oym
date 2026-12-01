@@ -1,9 +1,12 @@
 import re
 import json
+import math
 import os
 from functools import cached_property
 from abc import ABC, abstractmethod
 from MI_LIBRERIA.mi_libreria import IAMultimodal
+
+from .models import RegistroResiduo
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -53,55 +56,32 @@ class ParseoEstrictoRegEx(EstrategiaParseo):
       - r'[\\x00-\\x1f]'  → limpia caracteres de control invisibles
     """
     def extraer_datos(self, texto_crudo: str) -> dict:
-        try:
-            # 1. Limpiar bloques markdown (```json ... ```)
-            limpio = re.sub(r'```[\w]*\n?', '', texto_crudo)
-            limpio = limpio.replace('```', '').strip()
-
-            # 2. Limpiar caracteres de control invisibles
-            limpio = re.sub(r'[\x00-\x1f]', ' ', limpio)
-
-            # 3. Extraer bloque JSON con regex
-            match = re.search(r'\{.*\}', limpio, re.DOTALL)
-            if match:
-                datos = json.loads(match.group(0))
-
-                # 4. Normalizar categoría con regex
-                cat = datos.get('categoria', '').upper()
-                cat = re.sub(r'\s+', '_', cat.strip())
-                categorias_validas = {
-                    'RECICLABLE', 'NO_RECICLABLE',
-                    'APROVECHABLE', 'INFECCIOSO', 'ESPECIAL'
-                }
-                if cat not in categorias_validas:
-                    # Buscar coincidencia parcial
-                    for valida in categorias_validas:
-                        if re.search(valida, cat, re.I):
-                            cat = valida
-                            break
-                    else:
-                        cat = 'NO_RECICLABLE'
-                datos['categoria'] = cat
-
-                # 5. Validar que certeza sea numérica
-                try:
-                    datos['certeza'] = float(
-                        re.sub(r'[^\d.]', '', str(datos.get('certeza', 75)))
-                    )
-                except (ValueError, TypeError):
-                    datos['certeza'] = 75.0
-
-                return datos
-
-        except Exception:
-            pass
+        texto = texto_crudo or ''
+        decoder = json.JSONDecoder()
+        categorias = {codigo for codigo, _ in RegistroResiduo.CATEGORIAS_OFICIALES}
+        for inicio in re.finditer(r'\{', texto):
+            try:
+                datos, _ = decoder.raw_decode(texto[inicio.start():])
+                objeto = datos['objeto'].strip()
+                categoria = re.sub(r'[\s-]+', '_', datos['categoria'].strip().upper())
+                certeza = float(str(datos['certeza']).strip().removesuffix('%').replace(',', '.'))
+                if objeto and categoria in categorias and math.isfinite(certeza) and 0 <= certeza <= 100:
+                    return {
+                        'objeto': objeto[:150],
+                        'categoria': categoria,
+                        'certeza': certeza,
+                        'razon': str(datos.get('razon') or ''),
+                        'tratamiento': str(datos.get('tratamiento') or ''),
+                    }
+            except (ValueError, TypeError, KeyError, AttributeError):
+                continue
 
         # Fallback seguro
         return {
             "objeto":      "Residuo Complejo Desconocido",
             "categoria":   "NO_RECICLABLE",
             "certeza":     0.0,
-            "razon":       "Error al procesar la respuesta del modelo.",
+            "razon":       "El análisis visual no pudo identificar el material con seguridad.",
             "tratamiento": "Verifica el material antes de desecharlo.",
         }
 
